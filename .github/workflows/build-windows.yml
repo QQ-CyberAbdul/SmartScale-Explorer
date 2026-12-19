@@ -1,20 +1,39 @@
-name: Build Windows EXE
+name: Build & Release Windows EXE
+
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - name: Publish Single-File EXE
+
+      - name: Publish Single-File Windows EXE
         run: dotnet publish src/SmartScaleExplorer.csproj -c Release -o release
+
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SmartScaleExplorer-Windows-x64
           path: release/SmartScaleExplorer.exe
+
+      - name: Create Official GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/SmartScaleExplorer.exe
+          name: "SmartScale Explorer ${{ github.ref_name }} (Windows x64)"
+          body: "Portable single-file Windows 10/11 executable. Auto-scales file & folder sizes strictly within 1.00 - 999.99."
